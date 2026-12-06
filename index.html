@@ -108,23 +108,24 @@
   }
 
   .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
-  button{
+  button,.btn{
     font:inherit;font-size:13.5px;font-weight:650;
     display:inline-flex;align-items:center;gap:6px;
     padding:10px 14px;border-radius:10px;cursor:pointer;
     border:1px solid var(--line);background:#1d2536;color:var(--txt);
+    text-decoration:none;line-height:1.2;
     transition:transform .06s ease, background .15s ease, border-color .15s ease;
     touch-action:manipulation;
   }
-  button:hover{background:#242e42;border-color:#33405a}
-  button:active{transform:scale(.97)}
-  button.primary{
+  button:hover,.btn:hover{background:#242e42;border-color:#33405a}
+  button:active,.btn:active{transform:scale(.97)}
+  button.primary,.btn.primary{
     background:linear-gradient(180deg,#6d8dff,#5474ee);border-color:#7c9cff;color:#fff;
     box-shadow:0 6px 18px -10px rgba(124,156,255,.9);
   }
-  button.primary:hover{background:linear-gradient(180deg,#7d9bff,#5f7ef5)}
+  button.primary:hover,.btn.primary:hover{background:linear-gradient(180deg,#7d9bff,#5f7ef5)}
   button.ghost{background:transparent}
-  button .ico{font-size:14px;line-height:1}
+  button .ico,.btn .ico{font-size:14px;line-height:1}
 
   /* footer */
   .foot{margin-top:26px;border-top:1px solid var(--line);padding-top:18px;color:var(--txt-faint);font-size:12.5px}
@@ -205,7 +206,7 @@
      m3u8      : 스트림 주소 (있으면 'm3u8 복사' 버튼 표시)
      streamlink: PowerShell 명령 (있으면 'Streamlink 복사' 버튼 표시)
    ============================================================ */
-const LAST_UPDATED = "2026-12-06 19:20 KST";
+const LAST_UPDATED = "2026-12-06 19:16 KST";
 
 const STREAMS = [
   {
@@ -279,7 +280,7 @@ function render() {
       </div>`);
     }
     const btns = [
-      `<button class="primary" data-act="open" data-i="${i}"><span class="ico">↗</span>브라우저 열기</button>`,
+      `<a class="btn primary" href="${esc(s.web)}" target="_blank" rel="noopener noreferrer"><span class="ico">↗</span>브라우저 열기</a>`,
       `<button data-act="copy-web" data-i="${i}"><span class="ico">⧉</span>URL 복사</button>`
     ];
     if (s.m3u8) btns.push(`<button data-act="copy-m3u8" data-i="${i}"><span class="ico">⧉</span>m3u8 복사</button>`);
@@ -338,9 +339,6 @@ listEl.addEventListener("click", (ev) => {
   const s = STREAMS[Number(btn.dataset.i)];
   if (!s) return;
   switch (btn.dataset.act) {
-    case "open":
-      window.open(s.web, "_blank", "noopener");
-      break;
     case "copy-web":
       copyText(s.web, "웹 주소 복사했어요 ✓");
       break;

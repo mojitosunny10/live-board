@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0e14" />
+<title>📺 실시간 중계 링크판</title>
+<meta name="description" content="실시간 중계 링크 모음 — PC·태블릿·서브폰 어디서든 원터치로 열고 복사하기." />
+<style>
+  :root{
+    --bg:#0b0e14;
+    --bg-soft:#121722;
+    --card:#151b27;
+    --card-2:#1b2231;
+    --line:#242c3c;
+    --txt:#e9eef7;
+    --txt-dim:#9aa6b8;
+    --txt-faint:#6b7789;
+    --accent:#7c9cff;
+    --live:#ff4d6d;
+    --green:#3ddc97;
+    --amber:#ffb443;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(124,156,255,.13), transparent 60%),
+      radial-gradient(900px 500px at 110% 0%, rgba(255,77,109,.10), transparent 55%),
+      var(--bg);
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",Roboto,"Noto Sans KR",sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:22px 16px 64px}
+
+  /* header */
+  header{padding:8px 2px 18px}
+  .kicker{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12px;font-weight:700;letter-spacing:.08em;
+    color:var(--accent);text-transform:uppercase;
+    border:1px solid rgba(124,156,255,.28);
+    background:rgba(124,156,255,.08);
+    padding:5px 10px;border-radius:999px;
+  }
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  h1{font-size:clamp(23px,5.2vw,32px);line-height:1.25;margin:12px 0 8px;letter-spacing:-.02em}
+  .sub{color:var(--txt-dim);font-size:14.5px;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:14px;font-size:12.5px;color:var(--txt-faint)}
+  .meta b{color:var(--txt-dim);font-weight:600}
+  .meta .sep{color:#33405a}
+
+  /* cards */
+  .list{display:grid;gap:14px;margin-top:22px}
+  .card{
+    position:relative;
+    background:linear-gradient(180deg,var(--card-2),var(--card));
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 16px 16px;
+    overflow:hidden;
+    box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 10px 26px -18px rgba(0,0,0,.9);
+  }
+  .card::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+    background:var(--accent);opacity:.9;
+  }
+  .card.live::before{background:linear-gradient(180deg,var(--live),#ff8a5c)}
+  .card.tube::before{background:linear-gradient(180deg,var(--green),#2bb3c0)}
+  .top{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
+  .titles{min-width:0}
+  .tag{
+    display:inline-flex;align-items:center;gap:5px;
+    font-size:11.5px;font-weight:700;letter-spacing:.02em;
+    padding:3px 8px;border-radius:6px;
+    background:rgba(124,156,255,.12);color:#a9c0ff;border:1px solid rgba(124,156,255,.22);
+    margin-bottom:9px;
+  }
+  .tag.live{background:rgba(255,77,109,.13);color:#ff9db0;border-color:rgba(255,77,109,.3)}
+  .tag.tube{background:rgba(61,220,151,.12);color:#8ff0c5;border-color:rgba(61,220,151,.26)}
+  .tag .pulse{
+    width:6px;height:6px;border-radius:50%;background:var(--live);
+    animation:pulse 1.7s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+  h2{font-size:17px;line-height:1.35;margin:0;letter-spacing:-.01em;word-break:keep-all}
+  .note{color:var(--txt-dim);font-size:13px;margin:7px 0 0;word-break:keep-all}
+
+  .urlrow{
+    display:flex;align-items:center;gap:8px;margin-top:14px;
+    background:#0e131d;border:1px solid #1e2637;border-radius:10px;
+    padding:9px 11px;
+  }
+  .urlrow .lab{
+    flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.06em;
+    color:var(--txt-faint);text-transform:uppercase;
+  }
+  .urlrow code{
+    flex:1 1 auto;min-width:0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;color:#c4d0e4;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+  button{
+    font:inherit;font-size:13.5px;font-weight:650;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:10px 14px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--line);background:#1d2536;color:var(--txt);
+    transition:transform .06s ease, background .15s ease, border-color .15s ease;
+    touch-action:manipulation;
+  }
+  button:hover{background:#242e42;border-color:#33405a}
+  button:active{transform:scale(.97)}
+  button.primary{
+    background:linear-gradient(180deg,#6d8dff,#5474ee);border-color:#7c9cff;color:#fff;
+    box-shadow:0 6px 18px -10px rgba(124,156,255,.9);
+  }
+  button.primary:hover{background:linear-gradient(180deg,#7d9bff,#5f7ef5)}
+  button.ghost{background:transparent}
+  button .ico{font-size:14px;line-height:1}
+
+  /* footer */
+  .foot{margin-top:26px;border-top:1px solid var(--line);padding-top:18px;color:var(--txt-faint);font-size:12.5px}
+  .foot h3{color:var(--txt-dim);font-size:13px;margin:0 0 8px;letter-spacing:.02em}
+  .foot p{margin:0 0 8px}
+  .foot code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background:#0e131d;border:1px solid #1e2637;border-radius:6px;
+    padding:1px 5px;color:#c4d0e4;font-size:11.5px;word-break:break-all;
+  }
+  .foot .stack{display:grid;gap:6px 16px}
+  @media(min-width:720px){
+    .foot .stack{grid-template-columns:1fr 1fr}
+  }
+
+  /* toast */
+  #toast{
+    position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+    transform:translate(-50%,16px);
+    background:#1f2a3d;color:#eaf1ff;border:1px solid #35425c;
+    padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;
+    box-shadow:0 14px 34px -12px rgba(0,0,0,.95);
+    opacity:0;pointer-events:none;transition:opacity .18s ease, transform .18s ease;
+    max-width:calc(100vw - 32px);text-align:center;z-index:99;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toast.err{border-color:#7a3040;background:#2c1a20;color:#ffc2cc}
+
+  @media(min-width:720px){
+    .wrap{padding:34px 24px 80px}
+    .list{gap:16px}
+    .card{padding:22px 22px 20px}
+    h2{font-size:18.5px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="kicker"><span class="dot"></span>LIVE LINK BOARD</span>
+    <h1>📺 실시간 중계 링크판</h1>
+    <p class="sub">PC·태블릿·서브폰 어디서든 열어서 <b>원터치 복사 → 팟플레이어·1DM에 붙여넣기</b>.</p>
+    <div class="meta">
+      <span><b>마지막 업데이트</b> <span id="updated">—</span></span>
+      <span class="sep">·</span>
+      <span><b>등록 채널</b> <span id="count">0</span>개</span>
+      <span class="sep">·</span>
+      <span>북마크: <b>mojitosunny10.github.io/live-board</b></span>
+    </div>
+  </header>
+
+  <main class="list" id="list" aria-live="polite"></main>
+
+  <footer class="foot">
+    <h3>붙여넣는 곳</h3>
+    <div class="stack">
+      <p><b style="color:#9aa6b8">팟플레이어</b> — 열기(F3) → 주소 붙여넣기 (m3u8 바로 재생)</p>
+      <p><b style="color:#9aa6b8">1DM (안드로이드)</b> — + → URL 붙여넣기 → 스트림 다운로드</p>
+      <p><b style="color:#9aa6b8">VLC / KMPlayer</b> — 네트워크 스트림 열기에 m3u8 주소</p>
+      <p><b style="color:#9aa6b8">Streamlink (PC)</b> — PowerShell에 명령어 붙여넣고 Enter</p>
+    </div>
+    <p style="margin-top:12px">링크는 방송사·플랫폼 사정에 따라 예고 없이 끊길 수 있어요. 새 주소를 찾으면 이 페이지를 갱신합니다.</p>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   STREAMS — 여기만 고치면 페이지가 갱신됩니다.
+   필드 설명
+     id        : 고유 키
+     title     : 카드 제목
+     tag       : 상단 태그 (예: '시상식 · 본식 진행 중')
+     tone      : 'live' | 'tube' | 'accent'  (카드 색)
+     note      : 한 줄 설명 (없으면 생략)
+     web       : 브라우저로 여는 주소
+     m3u8      : 스트림 주소 (있으면 'm3u8 복사' 버튼 표시)
+     streamlink: PowerShell 명령 (있으면 'Streamlink 복사' 버튼 표시)
+   ============================================================ */
+const LAST_UPDATED = "2026-12-06 19:20 KST";
+
+const STREAMS = [
+  {
+    id: "aaa-day2",
+    title: "2026 Asia Artist Awards Day 2",
+    tag: "시상식 · 본식 진행 중",
+    tone: "live",
+    live: true,
+    note: "Fanverse 공식 중계. 웹으로 바로 보거나, m3u8을 팟플·1DM에 물려 광고 없이.",
+    web: "https://fanverse.space/live/5bd7427f6ba0f417da287aa065ff6a2b",
+    m3u8: "https://13e6217ef783.ap-northeast-2.playback.live-video.net/api/video/v1/ap-northeast-2.406692415290.channel.w1JOLhxsLyek.m3u8",
+    streamlink: '& "C:\\Users\\H610K\\AppData\\Local\\Programs\\Streamlink\\bin\\streamlink.exe" --player-external-http --hls-live-edge 8 --player "C:\\Program Files\\DAUM\\PotPlayer\\PotPlayerMini64.exe" "hlsvariant://https://13e6217ef783.ap-northeast-2.playback.live-video.net/api/video/v1/ap-northeast-2.406692415290.channel.w1JOLhxsLyek.m3u8" best'
+  },
+  {
+    id: "sbs-poooo",
+    title: "SBS 실시간 (poooo.ml)",
+    tag: "지상파 · 웹 중계",
+    tone: "accent",
+    note: "지상파 실시간 웹 중계. m3u8 추출이 막히면 브라우저로 바로 보세요.",
+    web: "http://poooo.ml/tlftlrkszoflsc"
+  },
+  {
+    id: "chzzk-haneul",
+    title: "김하늘PD 치지직",
+    tag: "치지직 · 09시 체크",
+    tone: "tube",
+    note: "치지직 채널. PC에서는 Streamlink로, 안드로이드는 앱·웹으로.",
+    web: "https://chzzk.naver.com/deb6f0c2a113594c5b6d0ca3b7d7a291"
+  }
+];
+
+/* ---------- render ---------- */
+const listEl = document.getElementById("list");
+const countEl = document.getElementById("count");
+const updatedEl = document.getElementById("updated");
+const toastEl = document.getElementById("toast");
+
+updatedEl.textContent = LAST_UPDATED;
+countEl.textContent = STREAMS.length;
+document.title = "📺 실시간 중계 링크판 (" + STREAMS.length + ")";
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function shortUrl(u) {
+  try {
+    const url = new URL(u);
+    const tail = url.pathname === "/" ? "" : url.pathname;
+    const q = url.search ? url.search : "";
+    const shown = url.host + tail + q;
+    return shown.length > 46 ? url.host + "…" + shown.slice(-34) : shown;
+  } catch (e) { return u; }
+}
+
+function render() {
+  listEl.innerHTML = STREAMS.map((s, i) => {
+    const tone = s.tone || "accent";
+    const tagCls = tone === "live" ? "tag live" : tone === "tube" ? "tag tube" : "tag";
+    const pulse = s.live ? '<span class="pulse"></span>' : "";
+    const rows = [];
+    rows.push(`
+      <div class="urlrow">
+        <span class="lab">WEB</span>
+        <code title="${esc(s.web)}">${esc(shortUrl(s.web))}</code>
+      </div>`);
+    if (s.m3u8) {
+      rows.push(`
+      <div class="urlrow">
+        <span class="lab">M3U8</span>
+        <code title="${esc(s.m3u8)}">${esc(shortUrl(s.m3u8))}</code>
+      </div>`);
+    }
+    const btns = [
+      `<button class="primary" data-act="open" data-i="${i}"><span class="ico">↗</span>브라우저 열기</button>`,
+      `<button data-act="copy-web" data-i="${i}"><span class="ico">⧉</span>URL 복사</button>`
+    ];
+    if (s.m3u8) btns.push(`<button data-act="copy-m3u8" data-i="${i}"><span class="ico">⧉</span>m3u8 복사</button>`);
+    if (s.streamlink) btns.push(`<button class="ghost" data-act="copy-sl" data-i="${i}"><span class="ico">⌨</span>Streamlink 복사</button>`);
+
+    return `
+      <article class="card ${tone}">
+        <div class="top">
+          <div class="titles">
+            <span class="${tagCls}">${pulse}${esc(s.tag)}</span>
+            <h2>${esc(s.title)}</h2>
+            ${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}
+          </div>
+        </div>
+        ${rows.join("")}
+        <div class="btns">${btns.join("")}</div>
+      </article>`;
+  }).join("");
+}
+
+render();
+
+/* ---------- clipboard ---------- */
+let toastTimer = null;
+function toast(msg, isErr) {
+  toastEl.textContent = msg;
+  toastEl.classList.toggle("err", !!isErr);
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+}
+async function copyText(text, okMsg) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, ta.value.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (!ok) throw new Error("execCommand failed");
+    }
+    toast(okMsg || "복사했어요 ✓");
+  } catch (e) {
+    toast("복사가 막혔어요 — 길게 눌러 직접 복사해 주세요", true);
+  }
+}
+
+listEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("button[data-act]");
+  if (!btn) return;
+  const s = STREAMS[Number(btn.dataset.i)];
+  if (!s) return;
+  switch (btn.dataset.act) {
+    case "open":
+      window.open(s.web, "_blank", "noopener");
+      break;
+    case "copy-web":
+      copyText(s.web, "웹 주소 복사했어요 ✓");
+      break;
+    case "copy-m3u8":
+      copyText(s.m3u8, "m3u8 주소 복사했어요 ✓");
+      break;
+    case "copy-sl":
+      copyText(s.streamlink, "Streamlink 명령 복사했어요 ✓");
+      break;
+  }
+});
+</script>
+</body>
+</html>

@@ -206,7 +206,7 @@
      m3u8      : 스트림 주소 (있으면 'm3u8 복사' 버튼 표시)
      streamlink: PowerShell 명령 (있으면 'Streamlink 복사' 버튼 표시)
    ============================================================ */
-const LAST_UPDATED = "2026-12-06 19:16 KST";
+const LAST_UPDATED = "2026-12-06 19:18 KST";
 
 const STREAMS = [
   {
@@ -221,20 +221,13 @@ const STREAMS = [
     streamlink: '& "C:\\Users\\H610K\\AppData\\Local\\Programs\\Streamlink\\bin\\streamlink.exe" --player-external-http --hls-live-edge 8 --player "C:\\Program Files\\DAUM\\PotPlayer\\PotPlayerMini64.exe" "hlsvariant://https://13e6217ef783.ap-northeast-2.playback.live-video.net/api/video/v1/ap-northeast-2.406692415290.channel.w1JOLhxsLyek.m3u8" best'
   },
   {
-    id: "sbs-poooo",
-    title: "SBS 실시간 (poooo.ml)",
-    tag: "지상파 · 웹 중계",
+    id: "sbs-live",
+    title: "SBS 실시간",
+    tag: "지상파 · 실시간 m3u8",
     tone: "accent",
-    note: "지상파 실시간 웹 중계. m3u8 추출이 막히면 브라우저로 바로 보세요.",
-    web: "http://poooo.ml/tlftlrkszoflsc"
-  },
-  {
-    id: "chzzk-haneul",
-    title: "김하늘PD 치지직",
-    tag: "치지직 · 09시 체크",
-    tone: "tube",
-    note: "치지직 채널. PC에서는 Streamlink로, 안드로이드는 앱·웹으로.",
-    web: "https://chzzk.naver.com/deb6f0c2a113594c5b6d0ca3b7d7a291"
+    note: "SBS ch6 직접 스트림(토큰 포함). 팟플·1DM에 붙여 넣으면 광고 없이 바로 재생.",
+    m3u8: "https://tvlive.sbs.co.kr/sbsch6/sbsch60.stream/chunklist.m3u8?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3OTY0NjQ2MDcsInBhdGgiOiIvc2JzY2g2MC5zdHJlYW0iLCJkdXJhdGlvbiI6LTEsInVubyI6IjdlZGM5YTJiLWEzM2QtNGMzMy05MzYzLTE0Y2U3MGVkNTkyMiIsImlhdCI6MTc5NjQ1NzQwN30.H8-QSeId49yumH-yt0JmWKt2Q-vijOQb_F_2K-iN6o8&solsessionid=a4fbe5b2fbe7fb45af368142bccdec91.m3u8",
+    streamlink: '& "C:\\Users\\H610K\\AppData\\Local\\Programs\\Streamlink\\bin\\streamlink.exe" --player-external-http --hls-live-edge 8 --player "C:\\Program Files\\DAUM\\PotPlayer\\PotPlayerMini64.exe" "hls://https://tvlive.sbs.co.kr/sbsch6/sbsch60.stream/chunklist.m3u8?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3OTY0NjQ2MDcsInBhdGgiOiIvc2JzY2g2MC5zdHJlYW0iLCJkdXJhdGlvbiI6LTEsInVubyI6IjdlZGM5YTJiLWEzM2QtNGMzMy05MzYzLTE0Y2U3MGVkNTkyMiIsImlhdCI6MTc5NjQ1NzQwN30.H8-QSeId49yumH-yt0JmWKt2Q-vijOQb_F_2K-iN6o8&solsessionid=a4fbe5b2fbe7fb45af368142bccdec91.m3u8" best'
   }
 ];
 
@@ -267,11 +260,13 @@ function render() {
     const tagCls = tone === "live" ? "tag live" : tone === "tube" ? "tag tube" : "tag";
     const pulse = s.live ? '<span class="pulse"></span>' : "";
     const rows = [];
-    rows.push(`
+    if (s.web) {
+      rows.push(`
       <div class="urlrow">
         <span class="lab">WEB</span>
         <code title="${esc(s.web)}">${esc(shortUrl(s.web))}</code>
       </div>`);
+    }
     if (s.m3u8) {
       rows.push(`
       <div class="urlrow">
@@ -279,11 +274,12 @@ function render() {
         <code title="${esc(s.m3u8)}">${esc(shortUrl(s.m3u8))}</code>
       </div>`);
     }
-    const btns = [
-      `<a class="btn primary" href="${esc(s.web)}" target="_blank" rel="noopener noreferrer"><span class="ico">↗</span>브라우저 열기</a>`,
-      `<button data-act="copy-web" data-i="${i}"><span class="ico">⧉</span>URL 복사</button>`
-    ];
-    if (s.m3u8) btns.push(`<button data-act="copy-m3u8" data-i="${i}"><span class="ico">⧉</span>m3u8 복사</button>`);
+    const btns = [];
+    if (s.web) {
+      btns.push(`<a class="btn primary" href="${esc(s.web)}" target="_blank" rel="noopener noreferrer"><span class="ico">↗</span>브라우저 열기</a>`);
+      btns.push(`<button data-act="copy-web" data-i="${i}"><span class="ico">⧉</span>URL 복사</button>`);
+    }
+    if (s.m3u8) btns.push(`<button class="${s.web ? "" : "primary"}" data-act="copy-m3u8" data-i="${i}"><span class="ico">⧉</span>m3u8 복사</button>`);
     if (s.streamlink) btns.push(`<button class="ghost" data-act="copy-sl" data-i="${i}"><span class="ico">⌨</span>Streamlink 복사</button>`);
 
     return `

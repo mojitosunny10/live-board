@@ -195,18 +195,24 @@
 
 <script>
 /* ============================================================
+   ⚠️ 절대 규칙 (사용자 지시, 예외 없음)
+     이 페이지에는 웹사이트 주소(URL)를 절대 노출하지 않는다.
+     예: 중계 플랫폼 웹 링크, '브라우저 열기', 'URL 복사' 버튼
+     노출하는 것은 오직 m3u8 스트림 주소와
+     'm3u8 복사' / 'Streamlink 복사' 버튼뿐이다.
+     카드 note·태그에도 중계 사이트 이름/주소를 쓰지 않는다.
+   ============================================================
    STREAMS — 여기만 고치면 페이지가 갱신됩니다.
    필드 설명
      id        : 고유 키
      title     : 카드 제목
      tag       : 상단 태그 (예: '시상식 · 본식 진행 중')
      tone      : 'live' | 'tube' | 'accent'  (카드 색)
-     note      : 한 줄 설명 (없으면 생략)
-     web       : 브라우저로 여는 주소
+     note      : 한 줄 설명 (없으면 생략, 웹주소 금지)
      m3u8      : 스트림 주소 (있으면 'm3u8 복사' 버튼 표시)
      streamlink: PowerShell 명령 (있으면 'Streamlink 복사' 버튼 표시)
    ============================================================ */
-const LAST_UPDATED = "2026-12-06 19:18 KST";
+const LAST_UPDATED = "2026-12-06 19:20 KST";
 
 const STREAMS = [
   {
@@ -215,8 +221,7 @@ const STREAMS = [
     tag: "시상식 · 본식 진행 중",
     tone: "live",
     live: true,
-    note: "Fanverse 공식 중계. 웹으로 바로 보거나, m3u8을 팟플·1DM에 물려 광고 없이.",
-    web: "https://fanverse.space/live/5bd7427f6ba0f417da287aa065ff6a2b",
+    note: "공식 중계 스트림. m3u8을 팟플·1DM에 물려 광고 없이 바로 재생.",
     m3u8: "https://13e6217ef783.ap-northeast-2.playback.live-video.net/api/video/v1/ap-northeast-2.406692415290.channel.w1JOLhxsLyek.m3u8",
     streamlink: '& "C:\\Users\\H610K\\AppData\\Local\\Programs\\Streamlink\\bin\\streamlink.exe" --player-external-http --hls-live-edge 8 --player "C:\\Program Files\\DAUM\\PotPlayer\\PotPlayerMini64.exe" "hlsvariant://https://13e6217ef783.ap-northeast-2.playback.live-video.net/api/video/v1/ap-northeast-2.406692415290.channel.w1JOLhxsLyek.m3u8" best'
   },
@@ -260,13 +265,6 @@ function render() {
     const tagCls = tone === "live" ? "tag live" : tone === "tube" ? "tag tube" : "tag";
     const pulse = s.live ? '<span class="pulse"></span>' : "";
     const rows = [];
-    if (s.web) {
-      rows.push(`
-      <div class="urlrow">
-        <span class="lab">WEB</span>
-        <code title="${esc(s.web)}">${esc(shortUrl(s.web))}</code>
-      </div>`);
-    }
     if (s.m3u8) {
       rows.push(`
       <div class="urlrow">
@@ -275,11 +273,7 @@ function render() {
       </div>`);
     }
     const btns = [];
-    if (s.web) {
-      btns.push(`<a class="btn primary" href="${esc(s.web)}" target="_blank" rel="noopener noreferrer"><span class="ico">↗</span>브라우저 열기</a>`);
-      btns.push(`<button data-act="copy-web" data-i="${i}"><span class="ico">⧉</span>URL 복사</button>`);
-    }
-    if (s.m3u8) btns.push(`<button class="${s.web ? "" : "primary"}" data-act="copy-m3u8" data-i="${i}"><span class="ico">⧉</span>m3u8 복사</button>`);
+    if (s.m3u8) btns.push(`<button class="primary" data-act="copy-m3u8" data-i="${i}"><span class="ico">⧉</span>m3u8 복사</button>`);
     if (s.streamlink) btns.push(`<button class="ghost" data-act="copy-sl" data-i="${i}"><span class="ico">⌨</span>Streamlink 복사</button>`);
 
     return `
@@ -335,9 +329,6 @@ listEl.addEventListener("click", (ev) => {
   const s = STREAMS[Number(btn.dataset.i)];
   if (!s) return;
   switch (btn.dataset.act) {
-    case "copy-web":
-      copyText(s.web, "웹 주소 복사했어요 ✓");
-      break;
     case "copy-m3u8":
       copyText(s.m3u8, "m3u8 주소 복사했어요 ✓");
       break;

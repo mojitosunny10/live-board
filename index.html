@@ -160,6 +160,18 @@
   .conv-line.warn{color:var(--amber)}
   .conv-line.err{color:#ff9db0}
   .conv-list{display:grid;gap:10px;margin-top:12px}
+  .conv-more{margin-top:2px}
+  .conv-more>summary{
+    list-style:none;cursor:pointer;user-select:none;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:#0e131d;border:1px solid #1e2637;border-radius:10px;padding:10px 12px;
+    font-size:12.5px;font-weight:650;color:var(--txt-dim);
+  }
+  .conv-more>summary::-webkit-details-marker{display:none}
+  .conv-more>summary::after{content:"▸";color:var(--txt-faint);font-size:12px;transition:transform .15s ease}
+  .conv-more[open]>summary::after{transform:rotate(90deg)}
+  .conv-more>summary:hover{border-color:#33405a;color:var(--txt)}
+  .conv-more .conv-list{margin-top:10px}
   .conv-item{background:#0e131d;border:1px solid #1e2637;border-radius:10px;padding:11px 12px}
   .conv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
   .conv-name{font-size:13px;font-weight:700;letter-spacing:.02em;color:#a9c0ff}
@@ -213,7 +225,7 @@
       <div class="titles">
         <span class="tag tube">TOOL · 서명 파라미터 이식</span>
         <h2 id="convTitle">🔧 서명 URL 변환기 · tvN · KBS1 · KBS2 · MBC</h2>
-        <p class="conv-desc">서명된 .m3u8 URL 하나를 붙여넣으면 호스트와 서명 파라미터(Policy·Signature·Key-Pair-Id)를 원형 그대로 유지한 채 4개 채널 고정 경로 주소로 바꿔 줍니다. 변환은 이 브라우저 안에서만 처리돼요.</p>
+        <p class="conv-desc">서명된 .m3u8 URL 하나를 붙여넣으면 호스트와 서명 파라미터(Policy·Signature·Key-Pair-Id)를 원형 그대로 유지한 채 기본 4개 채널과 추가 7개 채널의 고정 경로 주소로 바꿔 줍니다. 추가 채널은 결과 아래 접이식 목록에 있어요. 변환은 이 브라우저 안에서만 처리됩니다.</p>
       </div>
     </div>
     <textarea class="conv-input" id="convInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="서명된 .m3u8 URL 붙여넣기 (Policy · Signature · Key-Pair-Id 포함)"></textarea>
@@ -381,7 +393,7 @@ listEl.addEventListener("click", (ev) => {
    🔧 서명 URL 변환기 — 클라이언트 전용 (어디에도 전송하지 않음)
      · 입력 URL의 protocol//host 와 Policy·Signature·Key-Pair-Id
        (완전한 JWT token 포함)를 재인코딩 없이 문자열 원형 그대로 붙임
-     · 4개 채널 고정 경로로 주소를 생성
+     · 기본 4개 + 추가 7개 채널 고정 경로로 주소를 생성
      · CloudFront URL-safe Base64 Policy를 JSON으로 풀어
        Resource 와일드카드 여부와 만료 시각(KST)을 표시
    ============================================================ */
@@ -390,6 +402,17 @@ const CONV_CHANNELS = [
   { name: "KBS1", path: "/o2/v1/01a0a8531d5c1eb80e791db1d96030/01a0a85320b41eb80e791db1d96033/vc1_stream1.m3u8" },
   { name: "KBS2", path: "/o2/v1/01a0a855bb341eb80e791db1d96034/01a0a855bea1153d78652fe2d08706/vc1_stream1.m3u8" },
   { name: "MBC",  path: "/v1/ssai/manifest/019bd50ff2d61eb80e791c22ad4884/573024ae5b96432df2ee368e247a6dbb/dmMxX3N0cmVhbTEubTN1OA==/vc1_stream1.m3u8" }
+];
+
+/* 추가 채널 — 접이식 목록에 함께 표시 */
+const CONV_EXTRA_CHANNELS = [
+  { name: "EBS1",     path: "/o2/v1/019dd8dcc9101eb80e7925af014fba/019dd8dd4784153d7865157cdbfbd5/playlist.m3u8" },
+  { name: "Mnet",     path: "/o2/v1/019d66afd810153d786553381d0e3/019d719c3005153d786553381d0f0/playlist.m3u8" },
+  { name: "JTBC",     path: "/o2/v1/019db87e92691eb80e7942932b5bd/019db87f02501eb80e7942932b5c0/playlist.m3u8" },
+  { name: "TV 조선 2", path: "/o2/v1/019db8e5ba6c153d7865047a0cd7/019dd8e67247153d7865157cdbfbdc/playlist.m3u8" },
+  { name: "채널A",    path: "/o2/v1/019ed8854c2c1eb80e79cd7979dc2/019ed88d352d153d78653cb4bf7bdc/playlist.m3u8" },
+  { name: "MBN",      path: "/o2/v1/019d8a6c2db1153d786553381d0f4/019dd8e5a2ec1eb80e7925af014fc1/playlist.m3u8" },
+  { name: "SBS Biz",  path: "/o2/v1/019db8dfd498153d7865047a0cd1/019dd8eb56751eb80e7925af014fc6/playlist.m3u8" }
 ];
 
 const CONV_REQUIRED = ["Policy", "Signature", "Key-Pair-Id"];
@@ -546,7 +569,7 @@ function convConvertSignedUrl(rawInput, nowMs) {
   picked.sort((a, b) => a.index - b.index);
   const query = picked.map((p) => p.raw).join("&");
 
-  const channels = CONV_CHANNELS.map((c) => ({ name: c.name, url: split.origin + c.path + "?" + query }));
+  const channels = CONV_CHANNELS.concat(CONV_EXTRA_CHANNELS).map((c) => ({ name: c.name, url: split.origin + c.path + "?" + query }));
 
   const policy = convDecodePolicy(params.Policy.value);
   let policyInfo = null;
@@ -610,7 +633,7 @@ if (typeof document !== "undefined") {
     }
 
     const lines = [];
-    lines.push('<div class="conv-line ok">호스트 <b>' + convEsc(res.host) + "</b> 유지 · 4개 채널 주소를 만들었어요</div>");
+    lines.push('<div class="conv-line ok">호스트 <b>' + convEsc(res.host) + "</b> 유지 · " + res.channels.length + "개 채널 주소를 만들었어요</div>");
     if (res.policy) {
       const p = res.policy;
       const bits = [];
@@ -633,14 +656,24 @@ if (typeof document !== "undefined") {
     }
     convStatusEl.innerHTML = lines.join("");
 
-    convResultsEl.innerHTML = res.channels.map((c, i) => `
+    const mainN = CONV_CHANNELS.length;
+    const extraN = CONV_EXTRA_CHANNELS.length;
+    const itemHtml = (c, i) => `
       <div class="conv-item">
         <div class="conv-head">
           <span class="conv-name">${convEsc(c.name)}</span>
           <button class="primary" data-conv-copy="${i}"><span class="ico">⧉</span>m3u8 복사</button>
         </div>
         <code class="conv-url">${convEsc(c.url)}</code>
-      </div>`).join("");
+      </div>`;
+    const mainHtml = res.channels.slice(0, mainN).map((c, i) => itemHtml(c, i)).join("");
+    const extraHtml = res.channels.slice(mainN).map((c, i) => itemHtml(c, mainN + i)).join("");
+    const extraNames = CONV_EXTRA_CHANNELS.map((c) => convEsc(c.name)).join(" · ");
+    convResultsEl.innerHTML = mainHtml + (extraN ? `
+      <details class="conv-more">
+        <summary>추가 채널 ${extraN}개 · ${extraNames}</summary>
+        <div class="conv-list">${extraHtml}</div>
+      </details>` : "");
   }
 
   if (convInputEl) {
@@ -659,7 +692,7 @@ if (typeof document !== "undefined") {
   if (convCopyAllBtn) {
     convCopyAllBtn.addEventListener("click", () => {
       if (!convCurrent) { toast("먼저 서명 URL을 붙여넣어 주세요", true); return; }
-      copyText(convCurrent.channels.map((c) => c.url).join("\n"), "4개 채널 주소 전체 복사했어요 ✓");
+      copyText(convCurrent.channels.map((c) => c.url).join("\n"), "전체 " + convCurrent.channels.length + "개 채널 주소 복사했어요 ✓");
     });
   }
   if (convResultsEl) {

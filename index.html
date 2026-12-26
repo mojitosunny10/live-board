@@ -225,7 +225,7 @@
       <div class="titles">
         <span class="tag tube">TOOL · 서명 파라미터 이식</span>
         <h2 id="convTitle">🔧 서명 URL 변환기 · tvN · KBS1 · KBS2 · MBC</h2>
-        <p class="conv-desc">서명된 .m3u8 URL 하나를 붙여넣으면 호스트와 서명 파라미터(Policy·Signature·Key-Pair-Id)를 원형 그대로 유지한 채 기본 4개 채널과 추가 8개 채널의 고정 경로 주소로 바꿔 줍니다. 추가 채널은 결과 아래 접이식 목록에 있어요. 변환은 이 브라우저 안에서만 처리됩니다.</p>
+        <p class="conv-desc">서명된 .m3u8 URL 하나를 붙여넣으면 호스트와 서명 파라미터(Policy·Signature·Key-Pair-Id)를 원형 그대로 유지한 채 기본 4개 채널과 추가 9개 채널의 고정 경로 주소로 바꿔 줍니다. 추가 채널은 결과 아래 접이식 목록에 있어요. 변환은 이 브라우저 안에서만 처리됩니다.</p>
       </div>
     </div>
     <textarea class="conv-input" id="convInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="서명된 .m3u8 URL 붙여넣기 (Policy · Signature · Key-Pair-Id 포함)"></textarea>
@@ -393,7 +393,7 @@ listEl.addEventListener("click", (ev) => {
    🔧 서명 URL 변환기 — 클라이언트 전용 (어디에도 전송하지 않음)
      · 입력 URL의 protocol//host 와 Policy·Signature·Key-Pair-Id
        (완전한 JWT token 포함)를 재인코딩 없이 문자열 원형 그대로 붙임
-     · 기본 4개 + 추가 8개 채널 고정 경로로 주소를 생성
+     · 기본 4개 + 추가 9개 채널 고정 경로로 주소를 생성
      · CloudFront URL-safe Base64 Policy를 JSON으로 풀어
        Resource 와일드카드 여부와 만료 시각(KST)을 표시
    ============================================================ */
@@ -406,6 +406,7 @@ const CONV_CHANNELS = [
 
 /* 추가 채널 — 접이식 목록에 함께 표시 */
 const CONV_EXTRA_CHANNELS = [
+  { name: "tvN STORY", path: "/o2/v1/019d6bc0c1ac153d786553381d0e9/019d6bc4668b153d786553381d0ec/playlist.m3u8" },
   { name: "EBS1",     path: "/o2/v1/019dd8dcc9101eb80e7925af014fba/019dd8dd4784153d7865157cdbfbd5/playlist.m3u8" },
   { name: "Mnet",     path: "/o2/v1/019d66afd810153d786553381d0e3/019d719c3005153d786553381d0f0/playlist.m3u8" },
   { name: "JTBC",     path: "/o2/v1/019db87e92691eb80e7942932b5bd/019db87f02501eb80e7942932b5c0/playlist.m3u8" },

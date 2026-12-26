@@ -142,6 +142,34 @@
     .foot .stack{grid-template-columns:1fr 1fr}
   }
 
+  /* signed URL converter */
+  .conv{margin-top:22px}
+  .conv-desc{color:var(--txt-dim);font-size:13px;margin:7px 0 0;word-break:keep-all}
+  .conv-input{
+    display:block;width:100%;margin-top:14px;min-height:84px;resize:vertical;
+    background:#0e131d;border:1px solid #1e2637;border-radius:10px;
+    padding:10px 11px;color:#c4d0e4;outline:none;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;line-height:1.5;
+  }
+  .conv-input:focus{border-color:rgba(124,156,255,.55);box-shadow:0 0 0 3px rgba(124,156,255,.12)}
+  .conv-status{display:grid;gap:5px;margin-top:12px;font-size:12.5px;line-height:1.45;color:var(--txt-dim);word-break:break-word}
+  .conv-status:empty,.conv-list:empty{display:none}
+  .conv-line b{color:#c4d0e4;font-weight:650}
+  .conv-line.ok{color:#8ff0c5}
+  .conv-line.warn{color:var(--amber)}
+  .conv-line.err{color:#ff9db0}
+  .conv-list{display:grid;gap:10px;margin-top:12px}
+  .conv-item{background:#0e131d;border:1px solid #1e2637;border-radius:10px;padding:11px 12px}
+  .conv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .conv-name{font-size:13px;font-weight:700;letter-spacing:.02em;color:#a9c0ff}
+  .conv-url{
+    display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;line-height:1.45;color:#c4d0e4;
+    white-space:pre-wrap;word-break:break-all;
+  }
+  button[disabled]{opacity:.45;cursor:not-allowed;pointer-events:none}
+
   /* toast */
   #toast{
     position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
@@ -179,6 +207,23 @@
   </header>
 
   <main class="list" id="list" aria-live="polite"></main>
+
+  <section class="card conv tube" id="converter" aria-labelledby="convTitle">
+    <div class="top">
+      <div class="titles">
+        <span class="tag tube">TOOL · 서명 파라미터 이식</span>
+        <h2 id="convTitle">🔧 서명 URL 변환기 · tvN · KBS1 · KBS2 · MBC</h2>
+        <p class="conv-desc">서명된 .m3u8 URL 하나를 붙여넣으면 호스트와 서명 파라미터(Policy·Signature·Key-Pair-Id)를 원형 그대로 유지한 채 4개 채널 고정 경로 주소로 바꿔 줍니다. 변환은 이 브라우저 안에서만 처리돼요.</p>
+      </div>
+    </div>
+    <textarea class="conv-input" id="convInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="서명된 .m3u8 URL 붙여넣기 (Policy · Signature · Key-Pair-Id 포함)"></textarea>
+    <div class="btns">
+      <button class="primary" id="convCopyAll" disabled><span class="ico">⧉</span>전체 복사</button>
+      <button class="ghost" id="convClear"><span class="ico">✕</span>지우기</button>
+    </div>
+    <div class="conv-status" id="convStatus" role="status" aria-live="polite"></div>
+    <div class="conv-list" id="convResults"></div>
+  </section>
 
   <footer class="foot">
     <h3>붙여넣는 곳</h3>
@@ -329,6 +374,304 @@ listEl.addEventListener("click", (ev) => {
       break;
   }
 });
+</script>
+
+<script id="conv-script">
+/* ============================================================
+   🔧 서명 URL 변환기 — 클라이언트 전용 (어디에도 전송하지 않음)
+     · 입력 URL의 protocol//host 와 Policy·Signature·Key-Pair-Id
+       (완전한 JWT token 포함)를 재인코딩 없이 문자열 원형 그대로 붙임
+     · 4개 채널 고정 경로로 주소를 생성
+     · CloudFront URL-safe Base64 Policy를 JSON으로 풀어
+       Resource 와일드카드 여부와 만료 시각(KST)을 표시
+   ============================================================ */
+const CONV_CHANNELS = [
+  { name: "tvN",  path: "/o2/v1/019d66a3e87f153d786553381d0df/019d66a48657153d786553381d0e2/playlist.m3u8" },
+  { name: "KBS1", path: "/o2/v1/01a0a8531d5c1eb80e791db1d96030/01a0a85320b41eb80e791db1d96033/vc1_stream1.m3u8" },
+  { name: "KBS2", path: "/o2/v1/01a0a855bb341eb80e791db1d96034/01a0a855bea1153d78652fe2d08706/vc1_stream1.m3u8" },
+  { name: "MBC",  path: "/v1/ssai/manifest/019bd50ff2d61eb80e791c22ad4884/573024ae5b96432df2ee368e247a6dbb/dmMxX3N0cmVhbTEubTN1OA==/vc1_stream1.m3u8" }
+];
+
+const CONV_REQUIRED = ["Policy", "Signature", "Key-Pair-Id"];
+const CONV_TOKEN_INCOMPLETE_MSG = "token 파라미터가 불완전해 제외하고 Policy·Signature·Key-Pair-Id만 적용했어요.";
+const CONV_B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+function convB64ToBytes(b64) {
+  const clean = String(b64).replace(/\s+/g, "");
+  if (clean.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(clean)) throw new Error("bad base64");
+  const out = [];
+  for (let i = 0; i < clean.length; i += 4) {
+    const a = CONV_B64_CHARS.indexOf(clean.charAt(i));
+    const b = CONV_B64_CHARS.indexOf(clean.charAt(i + 1));
+    const c2ch = clean.charAt(i + 2);
+    const c3ch = clean.charAt(i + 3);
+    const c = c2ch === "=" ? 0 : CONV_B64_CHARS.indexOf(c2ch);
+    const d = c3ch === "=" ? 0 : CONV_B64_CHARS.indexOf(c3ch);
+    if (a < 0 || b < 0 || c < 0 || d < 0) throw new Error("bad base64");
+    out.push((a << 2) | (b >> 4));
+    if (c2ch !== "=") out.push(((b & 15) << 4) | (c >> 2));
+    if (c3ch !== "=") out.push(((c & 3) << 6) | d);
+  }
+  return out;
+}
+
+function convUtf8Decode(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; ) {
+    const b = bytes[i];
+    let cp;
+    if (b < 0x80) { cp = b; i += 1; }
+    else if ((b & 0xE0) === 0xC0 && i + 1 < bytes.length) { cp = ((b & 0x1F) << 6) | (bytes[i + 1] & 0x3F); i += 2; }
+    else if ((b & 0xF0) === 0xE0 && i + 2 < bytes.length) { cp = ((b & 0x0F) << 12) | ((bytes[i + 1] & 0x3F) << 6) | (bytes[i + 2] & 0x3F); i += 3; }
+    else if ((b & 0xF8) === 0xF0 && i + 3 < bytes.length) { cp = ((b & 0x07) << 18) | ((bytes[i + 1] & 0x3F) << 12) | ((bytes[i + 2] & 0x3F) << 6) | (bytes[i + 3] & 0x3F); i += 4; }
+    else { cp = 0xFFFD; i += 1; }
+    if (cp > 0xFFFF) {
+      const v = cp - 0x10000;
+      out += String.fromCharCode(0xD800 + (v >> 10), 0xDC00 + (v & 0x3FF));
+    } else {
+      out += String.fromCharCode(cp);
+    }
+  }
+  return out;
+}
+
+function convIsCompleteJwt(value) {
+  if (typeof value !== "string" || !value || /\s/.test(value)) return false;
+  const parts = value.split(".");
+  if (parts.length !== 3) return false;
+  for (let i = 0; i < 3; i++) {
+    if (!parts[i] || !/^[A-Za-z0-9_-]+$/.test(parts[i])) return false;
+  }
+  try {
+    const dec = (p) => {
+      let s = p.replace(/-/g, "+").replace(/_/g, "/");
+      while (s.length % 4) s += "=";
+      return JSON.parse(convUtf8Decode(convB64ToBytes(s)));
+    };
+    dec(parts[0]);
+    dec(parts[1]);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function convDecodePolicy(policyRaw) {
+  if (!policyRaw) return null;
+  try {
+    let s = String(policyRaw);
+    if (/%[0-9A-Fa-f]{2}/.test(s)) {
+      try { s = decodeURIComponent(s); } catch (e) {}
+    }
+    /* CloudFront URL-safe Base64: - → +, _ → =, ~ → / */
+    s = s.replace(/-/g, "+").replace(/_/g, "=").replace(/~/g, "/").replace(/\s+/g, "");
+    const rem = s.length % 4;
+    if (rem === 1) return null;
+    if (rem === 2) s += "==";
+    else if (rem === 3) s += "=";
+    return JSON.parse(convUtf8Decode(convB64ToBytes(s)));
+  } catch (e) {
+    return null;
+  }
+}
+
+function convSplitUrl(rawInput) {
+  let text = String(rawInput == null ? "" : rawInput).trim();
+  if (!text) return { empty: true };
+  text = text.replace(/\s+/g, "").replace(/&amp;/g, "&").replace(/^[\"'<]+|[\"'>]+$/g, "");
+  const hashIdx = text.indexOf("#");
+  if (hashIdx >= 0) text = text.slice(0, hashIdx);
+  const qIdx = text.indexOf("?");
+  const base = qIdx >= 0 ? text.slice(0, qIdx) : text;
+  const query = qIdx >= 0 ? text.slice(qIdx + 1) : "";
+  const m = /^([A-Za-z][A-Za-z0-9+.-]*:)\/\/([^\/?#]+)/.exec(base);
+  if (!m) return { error: "URL 형식을 해석하지 못했어요. http(s)://로 시작하는 .m3u8 주소를 붙여넣어 주세요." };
+  if (!/^https?:$/i.test(m[1])) return { error: "http(s) 주소만 지원해요." };
+  return { origin: m[1] + "//" + m[2], host: m[2], query: query };
+}
+
+function convExtractParams(query) {
+  const parts = query ? query.split("&") : [];
+  const wanted = CONV_REQUIRED.concat(["token"]);
+  const found = {};
+  parts.forEach((part, idx) => {
+    if (!part) return;
+    const eq = part.indexOf("=");
+    const key = eq >= 0 ? part.slice(0, eq) : part;
+    if (wanted.indexOf(key) < 0) return;
+    if (Object.prototype.hasOwnProperty.call(found, key)) return;
+    found[key] = { key: key, value: eq >= 0 ? part.slice(eq + 1) : "", raw: part, index: idx };
+  });
+  return found;
+}
+
+function convFormatKst(epochSec) {
+  const d = new Date((Number(epochSec) + 9 * 3600) * 1000);
+  return d.toISOString().slice(0, 19).replace("T", " ") + " KST";
+}
+
+function convRemainText(epochSec, nowMs) {
+  const now = typeof nowMs === "number" ? nowMs : Date.now();
+  const diff = Number(epochSec) * 1000 - now;
+  const absMin = Math.floor(Math.abs(diff) / 60000);
+  const days = Math.floor(absMin / 1440);
+  const hours = Math.floor((absMin % 1440) / 60);
+  const mins = absMin % 60;
+  const span = days > 0 ? days + "일 " + hours + "시간" : hours > 0 ? hours + "시간 " + mins + "분" : mins + "분";
+  if (diff > 0) return { expired: false, text: "남은 " + span + " · 유효" };
+  return { expired: true, text: "만료됨 (" + span + " 전)" };
+}
+
+function convConvertSignedUrl(rawInput, nowMs) {
+  const split = convSplitUrl(rawInput);
+  if (split.empty) return { ok: false, empty: true };
+  if (split.error) return { ok: false, error: split.error };
+
+  const params = convExtractParams(split.query);
+  const missing = CONV_REQUIRED.filter((k) => !params[k] || !params[k].value);
+  if (missing.length) {
+    return { ok: false, error: "서명 파라미터를 찾지 못했어요 (누락: " + missing.join(", ") + ")." };
+  }
+
+  const picked = CONV_REQUIRED.map((k) => params[k]);
+  let tokenNote = null;
+  if (params.token) {
+    if (convIsCompleteJwt(params.token.value)) {
+      picked.push(params.token);
+      tokenNote = { tone: "ok", text: "token 파라미터도 완전한 JWT라 원형 그대로 포함했어요." };
+    } else {
+      tokenNote = { tone: "warn", text: CONV_TOKEN_INCOMPLETE_MSG };
+    }
+  }
+  picked.sort((a, b) => a.index - b.index);
+  const query = picked.map((p) => p.raw).join("&");
+
+  const channels = CONV_CHANNELS.map((c) => ({ name: c.name, url: split.origin + c.path + "?" + query }));
+
+  const policy = convDecodePolicy(params.Policy.value);
+  let policyInfo = null;
+  if (policy) {
+    const st = Array.isArray(policy.Statement) ? policy.Statement[0] : null;
+    const resource = st && typeof st.Resource === "string" ? st.Resource : "";
+    const expected = "https://" + split.host + "/*";
+    const wildcardOk = resource === expected;
+    const rawEpoch = st && st.Condition && st.Condition.DateLessThan ? st.Condition.DateLessThan["AWS:EpochTime"] : null;
+    const epoch = rawEpoch == null ? NaN : Number(rawEpoch);
+    const remains = isFinite(epoch) ? convRemainText(epoch, nowMs) : null;
+    policyInfo = {
+      resource: resource,
+      expected: expected,
+      wildcardOk: wildcardOk,
+      epoch: isFinite(epoch) ? epoch : null,
+      kst: isFinite(epoch) ? convFormatKst(epoch) : null,
+      remainText: remains ? remains.text : null,
+      expired: remains ? remains.expired : null
+    };
+  }
+
+  return {
+    ok: true,
+    origin: split.origin,
+    host: split.host,
+    query: query,
+    channels: channels,
+    tokenNote: tokenNote,
+    policy: policyInfo,
+    policyError: policy ? null : "Policy를 해석하지 못해 Resource·만료 시각을 확인하지 못했어요."
+  };
+}
+
+/* ---------- DOM wiring (browser only) ---------- */
+if (typeof document !== "undefined") {
+  const convInputEl = document.getElementById("convInput");
+  const convStatusEl = document.getElementById("convStatus");
+  const convResultsEl = document.getElementById("convResults");
+  const convCopyAllBtn = document.getElementById("convCopyAll");
+  const convClearBtn = document.getElementById("convClear");
+  let convCurrent = null;
+  let convTimer = null;
+
+  const convEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function convRender(raw) {
+    const res = convConvertSignedUrl(raw);
+    convCurrent = res && res.ok ? res : null;
+    if (convCopyAllBtn) convCopyAllBtn.disabled = !convCurrent;
+
+    if (res.empty) {
+      convStatusEl.innerHTML = "";
+      convResultsEl.innerHTML = "";
+      return;
+    }
+    if (!res.ok) {
+      convStatusEl.innerHTML = '<div class="conv-line err">' + convEsc(res.error) + "</div>";
+      convResultsEl.innerHTML = "";
+      return;
+    }
+
+    const lines = [];
+    lines.push('<div class="conv-line ok">호스트 <b>' + convEsc(res.host) + "</b> 유지 · 4개 채널 주소를 만들었어요</div>");
+    if (res.policy) {
+      const p = res.policy;
+      const bits = [];
+      if (p.resource) {
+        bits.push("Resource " + convEsc(p.resource) + (p.wildcardOk ? " — 와일드카드 일치 ✓" : " — 와일드카드 불일치 ⚠ (기대: " + convEsc(p.expected) + ")"));
+      } else {
+        bits.push("Resource 없음 ⚠");
+      }
+      if (p.kst) {
+        bits.push("만료 " + p.kst + " · " + convEsc(p.remainText));
+        lines.push('<div class="conv-line' + (p.expired ? " err" : "") + '">' + bits.join(" · ") + "</div>");
+      } else {
+        lines.push('<div class="conv-line warn">' + bits.join(" · ") + " · 만료 시각 없음 ⚠</div>");
+      }
+    } else {
+      lines.push('<div class="conv-line warn">' + convEsc(res.policyError) + "</div>");
+    }
+    if (res.tokenNote) {
+      lines.push('<div class="conv-line ' + (res.tokenNote.tone === "warn" ? "warn" : "ok") + '">' + convEsc(res.tokenNote.text) + "</div>");
+    }
+    convStatusEl.innerHTML = lines.join("");
+
+    convResultsEl.innerHTML = res.channels.map((c, i) => `
+      <div class="conv-item">
+        <div class="conv-head">
+          <span class="conv-name">${convEsc(c.name)}</span>
+          <button class="primary" data-conv-copy="${i}"><span class="ico">⧉</span>m3u8 복사</button>
+        </div>
+        <code class="conv-url">${convEsc(c.url)}</code>
+      </div>`).join("");
+  }
+
+  if (convInputEl) {
+    convInputEl.addEventListener("input", () => {
+      clearTimeout(convTimer);
+      convTimer = setTimeout(() => convRender(convInputEl.value), 120);
+    });
+  }
+  if (convClearBtn && convInputEl) {
+    convClearBtn.addEventListener("click", () => {
+      convInputEl.value = "";
+      convRender("");
+      convInputEl.focus();
+    });
+  }
+  if (convCopyAllBtn) {
+    convCopyAllBtn.addEventListener("click", () => {
+      if (!convCurrent) { toast("먼저 서명 URL을 붙여넣어 주세요", true); return; }
+      copyText(convCurrent.channels.map((c) => c.url).join("\n"), "4개 채널 주소 전체 복사했어요 ✓");
+    });
+  }
+  if (convResultsEl) {
+    convResultsEl.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-conv-copy]");
+      if (!btn || !convCurrent) return;
+      const ch = convCurrent.channels[Number(btn.dataset.convCopy)];
+      if (!ch) return;
+      copyText(ch.url, ch.name + " m3u8 주소 복사했어요 ✓");
+    });
+  }
+}
 </script>
 </body>
 </html>

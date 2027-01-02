@@ -128,6 +128,20 @@
   button.ghost{background:transparent}
   button .ico,.btn .ico{font-size:14px;line-height:1}
 
+  /* VLC 열기 (vlc:// 링크) — VLC 오렌지 */
+  .btn.vlc{
+    background:linear-gradient(180deg,#ffb443,#ff8a1f);
+    border-color:#ffc266;color:#1b1205;font-weight:700;
+    box-shadow:0 6px 18px -10px rgba(255,180,67,.9);
+  }
+  .btn.vlc:hover{background:linear-gradient(180deg,#ffc266,#ffa23d);border-color:#ffd28a}
+
+  /* Android TV 리모컨(D-pad)·키보드 포커스 — 지금 어디에 있는지 한눈에 보이게 */
+  a:focus,button:focus,a:focus-visible,button:focus-visible{
+    outline:3px solid #ffffff;outline-offset:2px;
+    box-shadow:0 0 0 6px rgba(124,156,255,.6);
+  }
+
   /* footer */
   .foot{margin-top:26px;border-top:1px solid var(--line);padding-top:18px;color:var(--txt-faint);font-size:12.5px}
   .foot h3{color:var(--txt-dim);font-size:13px;margin:0 0 8px;letter-spacing:.02em}
@@ -181,7 +195,8 @@
   .conv-group{display:grid;gap:10px}
   .conv-group .conv-list{margin-top:0}
   .conv-item{background:#0e131d;border:1px solid #1e2637;border-radius:10px;padding:11px 12px}
-  .conv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .conv-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .conv-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}
   .conv-name{font-size:13px;font-weight:700;letter-spacing:.02em;color:#a9c0ff}
   .conv-url{
     display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -216,7 +231,7 @@
   <header>
     <span class="kicker"><span class="dot"></span>LIVE LINK BOARD</span>
     <h1>📺 실시간 중계 링크판</h1>
-    <p class="sub">PC·태블릿·서브폰 어디서든 열어서 <b>원터치 복사 → 팟플레이어·1DM에 붙여넣기</b>.</p>
+    <p class="sub">PC·태블릿·서브폰 어디서든 열어서 <b>원터치 복사 → 팟플레이어·1DM에 붙여넣기</b>. 안드로이드·TV는 <b>VLC 열기</b> 한 번으로 바로 재생.</p>
     <div class="meta">
       <span><b>마지막 업데이트</b> <span id="updated">—</span></span>
       <span class="sep">·</span>
@@ -250,7 +265,8 @@
     <div class="stack">
       <p><b style="color:#9aa6b8">팟플레이어</b> — 열기(F3) → 주소 붙여넣기 (m3u8 바로 재생)</p>
       <p><b style="color:#9aa6b8">1DM (안드로이드)</b> — + → URL 붙여넣기 → 스트림 다운로드</p>
-      <p><b style="color:#9aa6b8">VLC / KMPlayer</b> — 네트워크 스트림 열기에 m3u8 주소</p>
+      <p><b style="color:#9aa6b8">VLC (안드로이드·TV)</b> — <b>VLC 열기</b> 버튼 1클릭으로 바로 재생 (TV 앱은 리모컨 MENU·INFO·REFRESH로 새로고침)</p>
+      <p><b style="color:#9aa6b8">VLC / KMPlayer (PC)</b> — 네트워크 스트림 열기에 m3u8 주소</p>
     </div>
     <p style="margin-top:12px">링크는 방송사·플랫폼 사정에 따라 예고 없이 끊길 수 있어요. 새 주소를 찾으면 이 페이지를 갱신합니다.</p>
   </footer>
@@ -264,7 +280,8 @@
      이 페이지에는 웹사이트 주소(URL)를 절대 노출하지 않는다.
      예: 중계 플랫폼 웹 링크, '브라우저 열기', 'URL 복사' 버튼
      노출하는 것은 오직 m3u8 스트림 주소와
-     'm3u8 복사' 버튼뿐이다.
+     'm3u8 복사' · 'VLC 열기' 버튼뿐이다.
+     ('VLC 열기'도 같은 m3u8 주소를 vlc:// 로 감싼 것이라 새 주소가 아니다.)
      카드 note·태그에도 중계 사이트 이름/주소를 쓰지 않는다.
    ============================================================
    STREAMS — 여기만 고치면 페이지가 갱신됩니다.
@@ -274,7 +291,7 @@
      tag       : 상단 태그 (예: '시상식 · 본식 진행 중')
      tone      : 'live' | 'tube' | 'accent'  (카드 색)
      note      : 한 줄 설명 (없으면 생략, 웹주소 금지)
-     m3u8      : 스트림 주소 (있으면 'm3u8 복사' 버튼 표시)
+     m3u8      : 스트림 주소 (있으면 'm3u8 복사' · 'VLC 열기' 버튼 표시)
    ============================================================ */
 const LAST_UPDATED = "2027-01-02 08:31 KST";
 
@@ -310,6 +327,16 @@ document.title = "📺 실시간 중계 링크판 (" + STREAMS.length + ")";
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+/* VLC 열기 링크 — Android TV 앱(live-board-tv)의 shouldOverrideUrlLoading이
+   vlc:// 스킴을 가로채 launchVlc()로 넘긴다. unwrapVlcUrl()은 vlc:// 를 떼고
+   https%3A… 로 시작하면 Uri.decode()로 원래 https:// 주소를 되돌린다.
+   브라우저 URL 파서는 인코딩 없는 'vlc://https://…'를 'vlc://https//…'로
+   망가뜨리므로(콜론 탈락), 주소 전체를 encodeURIComponent로 감싼다. */
+function vlcHref(u) {
+  if (typeof u !== "string" || !/^https:\/\//i.test(u)) return null;
+  return "vlc://" + encodeURIComponent(u);
+}
+
 function shortUrl(u) {
   try {
     const url = new URL(u);
@@ -335,6 +362,8 @@ function render() {
     }
     const btns = [];
     if (s.m3u8) btns.push(`<button class="primary" data-act="copy-m3u8" data-i="${i}"><span class="ico">⧉</span>m3u8 복사</button>`);
+    const vlc = s.m3u8 ? vlcHref(s.m3u8) : null;
+    if (vlc) btns.push(`<a class="btn vlc" href="${esc(vlc)}"><span class="ico">▶</span>VLC 열기</a>`);
 
     return `
       <article class="card ${tone}">
@@ -675,14 +704,20 @@ if (typeof document !== "undefined") {
     const mainN = CONV_CHANNELS.length;
     const secondN = CONV_SECOND_CHANNELS.length;
     const extraN = CONV_EXTRA_CHANNELS.length;
-    const itemHtml = (c, i) => `
+    const itemHtml = (c, i) => {
+      const vlc = vlcHref(c.url);
+      return `
       <div class="conv-item">
         <div class="conv-head">
           <span class="conv-name">${convEsc(c.name)}</span>
-          <button class="primary" data-conv-copy="${i}"><span class="ico">⧉</span>m3u8 복사</button>
+          <div class="conv-actions">
+            <button class="primary" data-conv-copy="${i}"><span class="ico">⧉</span>m3u8 복사</button>
+            ${vlc ? `<a class="btn vlc" href="${convEsc(vlc)}"><span class="ico">▶</span>VLC 열기</a>` : ""}
+          </div>
         </div>
         <code class="conv-url">${convEsc(c.url)}</code>
       </div>`;
+    };
     const mainHtml = res.channels.slice(0, mainN).map((c, i) => itemHtml(c, i)).join("");
     const secondHtml = res.channels.slice(mainN, mainN + secondN).map((c, i) => itemHtml(c, mainN + i)).join("");
     const extraHtml = res.channels.slice(mainN + secondN).map((c, i) => itemHtml(c, mainN + secondN + i)).join("");
